@@ -1,8 +1,8 @@
 # WRFCoin Smart Contracts
 
-Solidity reference implementations for planned WRFCoin protocol features.
-
-**These mirror planned protocol features and are NOT part of the running testnet.** Native-testnet deployment commands are parked; local Hardhat results are not evidence of a deployed EVM network.
+> These Solidity contracts are for reference and specification only.
+> They are **not deployed** on WRFCoin testnet chain 888, which has no EVM.
+> Native weather-contract development happens in [core4](https://github.com/wrfcoin/core4).
 
 ## Public testnet
 
