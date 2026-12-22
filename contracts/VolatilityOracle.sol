@@ -9,7 +9,7 @@ import "./interfaces/IVolatilityOracle.sol";
 /**
  * @title VolatilityOracle - SECURITY ENHANCED VOLATILITY TRACKING SYSTEM
  * @author WRFCoin Security Team
- * @notice Enterprise-grade volatility oracle for real-time volatility tracking with manipulation resistance
+ * @notice Reference volatility oracle for real-time volatility tracking with manipulation resistance
  * @dev Provides comprehensive volatility data with multi-layered security and gas optimization
  * 
  * CRITICAL SECURITY FEATURES:

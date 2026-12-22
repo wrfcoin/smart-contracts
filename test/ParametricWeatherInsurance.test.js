@@ -423,6 +423,51 @@ describe('ParametricWeatherInsurance', function () {
       .to.be.revertedWithCustomError(insurance, 'NoCoverage');
   });
 
+  // ── Refunds when a pool cannot be resolved ─────────────────────────────────
+
+  it('refunds net premiums when no reading ever fits the window', async function () {
+    const { insurance, token, buyer1, buyer2, oracle, oracleMock } = await loadFixture(deployFixture);
+    const { poolId, windowEnd } = await createRainfallPool(insurance, { feeBps: FEE_BPS, token });
+    await insurance.connect(buyer1).buyCoverage(poolId, PREMIUM_A);
+    await insurance.connect(buyer2).buyCoverage(poolId, PREMIUM_B);
+
+    // The oracle's latest reading is already newer than the window.
+    await setOracleData(oracleMock, windowEnd + 100n, windowEnd + 100n, { rainfall: RAINFALL_ABOVE_THRESHOLD });
+    const refundDelay = await insurance.REFUND_DELAY();
+    await time.increaseTo(windowEnd + refundDelay - 1n);
+    await expect(insurance.connect(oracle).resolvePool(poolId))
+      .to.be.revertedWithCustomError(insurance, 'OracleDataOutsideWindow');
+    await expect(insurance.connect(buyer1).openRefunds(poolId))
+      .to.be.revertedWithCustomError(insurance, 'RefundsNotOpenYet');
+
+    await time.increaseTo(windowEnd + refundDelay + 1n);
+    await expect(insurance.connect(buyer1).openRefunds(poolId))
+      .to.emit(insurance, 'RefundsOpened').withArgs(poolId);
+    await expect(insurance.connect(oracle).resolvePool(poolId))
+      .to.be.revertedWithCustomError(insurance, 'PoolAlreadyResolved');
+
+    for (const [buyer, premium] of [[buyer1, PREMIUM_A], [buyer2, PREMIUM_B]]) {
+      const net = premium - (premium * FEE_BPS) / 10_000n;
+      expect(await insurance.claimableAmount(poolId, buyer.address)).to.equal(net);
+      await expect(insurance.connect(buyer).claim(poolId)).to.changeTokenBalance(token, buyer, net);
+      await expect(insurance.connect(buyer).claim(poolId))
+        .to.be.revertedWithCustomError(insurance, 'AlreadyClaimed');
+    }
+    expect(await token.balanceOf(await insurance.getAddress())).to.equal(0n);
+  });
+
+  it('cannot open refunds on a resolved pool', async function () {
+    const { insurance, token, buyer1, oracle, oracleMock } = await loadFixture(deployFixture);
+    const { poolId, windowStart, windowEnd } = await createRainfallPool(insurance, { token });
+    await insurance.connect(buyer1).buyCoverage(poolId, PREMIUM_A);
+    await setOracleData(oracleMock, windowStart, windowEnd, { rainfall: RAINFALL_THRESHOLD - 1n });
+    await time.increaseTo(windowEnd + 1n);
+    await insurance.connect(oracle).resolvePool(poolId);
+    await time.increaseTo(windowEnd + (await insurance.REFUND_DELAY()) + 1n);
+    await expect(insurance.connect(buyer1).openRefunds(poolId))
+      .to.be.revertedWithCustomError(insurance, 'PoolAlreadyResolved');
+  });
+
   // ── 7. Pause ───────────────────────────────────────────────────────────────
 
   it('pause blocks buyCoverage', async function () {

@@ -17,9 +17,9 @@ import "./WRFToken.sol";
 /**
  * @title NFTMarketplace
  * @author WRFCoin Development Team
- * @notice Production-ready NFT marketplace with comprehensive security features and ERC2981 royalty compliance
+ * @notice Reference NFT marketplace with comprehensive security features and ERC2981 royalty compliance
  * @dev Implements secure NFT trading with advanced auction mechanics, flash loan attack prevention,
- *      and enterprise-grade security patterns for the WRFCoin ecosystem
+ *      and access control for the WRFCoin ecosystem
  * 
  * Security Features:
  * - ERC2981 compliant royalty distribution

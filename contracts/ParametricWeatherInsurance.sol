@@ -24,6 +24,13 @@ import {IWeatherOracle} from "./interfaces/IQualityOracle.sol";
  *      - NOT_TRIGGERED: remaining net premiums are swept to the treasury.
  *   4. If TRIGGERED, coverage-holders call `claim` to receive their pro-rata share of
  *      the net premium pool.
+ *   5. If nobody resolves the pool within REFUND_DELAY of the window's end (for
+ *      example the oracle holds no reading inside the window), anyone may call
+ *      `openRefunds`; coverage-holders then `claim` their net premium back.
+ *
+ * Experimental, unaudited and not deployed. There is no underwriter: the pool holds
+ * only the buyers' own premiums, so when every buyer claims, nobody receives more
+ * than they paid. This is a reference for settlement, not a usable insurance product.
  *
  * Oracle integration:
  *   Uses the canonical IWeatherOracle interface (contracts/interfaces/IQualityOracle.sol).
@@ -47,6 +54,9 @@ contract ParametricWeatherInsurance is AccessControl, Pausable, ReentrancyGuard 
     uint256 public constant FEE_DENOMINATOR_BPS = 10_000;
     uint256 public constant MAX_FEE_BPS         =  1_000; // 10 %
 
+    /// @notice How long after windowEnd an unresolved pool can be opened for refunds.
+    uint256 public constant REFUND_DELAY = 7 days;
+
     // ── Immutables ─────────────────────────────────────────────────────────────
 
     IWeatherOracle public immutable weatherOracle;
@@ -65,7 +75,7 @@ contract ParametricWeatherInsurance is AccessControl, Pausable, ReentrancyGuard 
     /// @notice Whether the payout triggers when the observed value is above or below threshold.
     enum ThresholdDirection { ABOVE, BELOW }
 
-    enum PoolState { OPEN, RESOLVED_TRIGGERED, RESOLVED_NOT_TRIGGERED }
+    enum PoolState { OPEN, RESOLVED_TRIGGERED, RESOLVED_NOT_TRIGGERED, REFUNDING }
 
     struct InsurancePool {
         bytes32            stationId;
@@ -118,6 +128,7 @@ contract ParametricWeatherInsurance is AccessControl, Pausable, ReentrancyGuard 
         PoolState       state,
         int256          resolvedValue
     );
+    event RefundsOpened(uint256 indexed poolId);
     event Claimed(
         uint256 indexed poolId,
         address indexed claimant,
@@ -139,6 +150,7 @@ contract ParametricWeatherInsurance is AccessControl, Pausable, ReentrancyGuard 
     error AlreadyClaimed();
     error NoCoverage();
     error OracleDataOutsideWindow();
+    error RefundsNotOpenYet();
 
     // ── Constructor ────────────────────────────────────────────────────────────
 
@@ -278,11 +290,26 @@ contract ParametricWeatherInsurance is AccessControl, Pausable, ReentrancyGuard 
         emit PoolResolved(poolId, pool.state, observed);
     }
 
+    // ── Refunds ────────────────────────────────────────────────────────────────
+
+    /**
+     * @notice Open refunds on a pool that was never resolved. Callable by anyone,
+     *         so premiums cannot stay locked when no reading fits the window.
+     */
+    function openRefunds(uint256 poolId) external whenNotPaused {
+        InsurancePool storage pool = _pool(poolId);
+        if (pool.state != PoolState.OPEN) revert PoolAlreadyResolved();
+        if (block.timestamp <= pool.windowEnd + REFUND_DELAY) revert RefundsNotOpenYet();
+        pool.state = PoolState.REFUNDING;
+        emit RefundsOpened(poolId);
+    }
+
     // ── Claim ──────────────────────────────────────────────────────────────────
 
     /**
-     * @notice Claim pro-rata payout from a triggered pool.
-     * @dev Reverts if the pool was not triggered, if the caller has no coverage, or
+     * @notice Claim pro-rata payout from a triggered pool, or the net premium back
+     *         from a refunding pool.
+     * @dev Reverts if the pool is neither triggered nor refunding, if the caller has no coverage, or
      *      if the caller already claimed.
      */
     function claim(uint256 poolId)
@@ -293,7 +320,7 @@ contract ParametricWeatherInsurance is AccessControl, Pausable, ReentrancyGuard 
     {
         InsurancePool storage pool = _pool(poolId);
         if (pool.state == PoolState.OPEN)                       revert PoolNotResolved();
-        if (pool.state != PoolState.RESOLVED_TRIGGERED)         revert NotTriggered();
+        if (pool.state == PoolState.RESOLVED_NOT_TRIGGERED)     revert NotTriggered();
         if (hasClaimed[poolId][msg.sender])                     revert AlreadyClaimed();
 
         uint256 coverage = coverageOf[poolId][msg.sender];
@@ -315,11 +342,11 @@ contract ParametricWeatherInsurance is AccessControl, Pausable, ReentrancyGuard 
     }
 
     /**
-     * @notice Pre-claim amount estimate for a coverage-holder in a triggered pool.
+     * @notice Pre-claim amount for a coverage-holder in a triggered or refunding pool.
      */
     function claimableAmount(uint256 poolId, address buyer) external view returns (uint256) {
         InsurancePool storage pool = _pool(poolId);
-        if (pool.state != PoolState.RESOLVED_TRIGGERED) return 0;
+        if (pool.state != PoolState.RESOLVED_TRIGGERED && pool.state != PoolState.REFUNDING) return 0;
         if (hasClaimed[poolId][buyer]) return 0;
         uint256 coverage = coverageOf[poolId][buyer];
         if (coverage == 0 || pool.totalCoverage == 0) return 0;

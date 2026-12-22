@@ -42,7 +42,7 @@ describe('Readiness claims gate', function () {
     roots.push(root);
     const result = run(root);
     expect(result.status, result.stderr).to.equal(0);
-    expect(result.stdout).to.match(/PASS scanned=1 markdown_files/);
+    expect(result.stdout).to.match(/PASS scanned=1 files/);
   });
 
   it('planted_claim_fails', function () {
@@ -51,6 +51,14 @@ describe('Readiness claims gate', function () {
     const result = run(root);
     expect(result.status).to.equal(1);
     expect(result.stderr).to.include('claim.md:1');
+  });
+
+  it('planted_claim_in_solidity_fails', function () {
+    const root = fixture({ 'contracts/Claim.sol': '/// @notice Production-ready vault\n' });
+    roots.push(root);
+    const result = run(root);
+    expect(result.status).to.equal(1);
+    expect(result.stderr).to.include('contracts/Claim.sol:1');
   });
 
   it('allowlist_entry_without_evidence_url_fails', function () {
@@ -72,7 +80,7 @@ describe('Readiness claims gate', function () {
     roots.push(root);
     const result = run(root);
     expect(result.status, result.stderr).to.equal(0);
-    expect(result.stdout).to.match(/scanned=1 markdown_files/);
+    expect(result.stdout).to.match(/scanned=1 files/);
   });
 
   it('zero_files_scanned_is_void', function () {
@@ -80,6 +88,6 @@ describe('Readiness claims gate', function () {
     roots.push(root);
     const result = run(root);
     expect(result.status).to.equal(2);
-    expect(result.stderr).to.include('VOID: zero markdown files scanned');
+    expect(result.stderr).to.include('VOID: zero files scanned');
   });
 });

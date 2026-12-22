@@ -43,7 +43,7 @@ import "./ComprehensiveFraudDetection.sol";
  *    - Integration with slashing and quarantine systems
  * 
  * @author WRFCoin Security Team
- * @notice Production-ready real-time fraud monitoring for fair launch security
+ * @notice Reference real-time fraud monitoring for fair launch security
  */
 contract RealTimeFraudMonitor is AccessControl, ReentrancyGuard, Pausable {
     using EnumerableSet for EnumerableSet.AddressSet;

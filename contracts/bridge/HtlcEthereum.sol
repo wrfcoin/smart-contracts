@@ -12,7 +12,7 @@ import "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
 
 /**
  * @title HtlcEthereum
- * @dev Enterprise-grade Hash Time-Locked Contract implementation for secure cross-chain atomic swaps
+ * @dev Reference Hash Time-Locked Contract implementation for secure cross-chain atomic swaps
  * 
  * Security Features:
  * - Hash preimage validation with multiple algorithms support
@@ -25,7 +25,7 @@ import "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
  * - Gas optimization for batch operations
  * 
  * @author WRFCoin Security Team
- * @notice Secures cross-chain atomic swaps with enterprise-grade security measures
+ * @notice Secures cross-chain atomic swaps with hash and time locks
  */
 contract HtlcEthereum is ReentrancyGuard, Ownable, Pausable {
     using SafeERC20 for IERC20;

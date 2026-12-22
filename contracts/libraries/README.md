@@ -332,5 +332,5 @@ For technical support or questions about the DynamicStakeCalculator library:
 
 ---
 
-_This library is designed for production use in high-value staking scenarios ($2M-$5M TVL). Thorough
+_This library is experimental, unaudited and not deployed. Thorough
 testing and security validation are required before deployment._

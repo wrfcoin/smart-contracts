@@ -55,7 +55,7 @@ import "./CoordinationAttackPrevention.sol";
  *    - Community validation mechanisms with incentive alignment
  * 
  * @author WRFCoin Security Team
- * @notice Production-ready comprehensive fraud detection for fair launch security
+ * @notice Reference comprehensive fraud detection for fair launch security
  */
 contract ComprehensiveFraudDetection is AccessControl, ReentrancyGuard, Pausable {
     using ECDSA for bytes32;

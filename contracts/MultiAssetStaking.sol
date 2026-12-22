@@ -46,7 +46,7 @@ import "./bridge/SecureBridgeIntegration.sol";
  * - Cross-chain bridge failure recovery mechanisms
  * 
  * @author WRFCoin Security Team
- * @notice This contract manages production-ready multi-asset staking with Bitcoin integration
+ * @notice This contract manages multi-asset staking (reference only, unaudited) with Bitcoin integration
  */
 contract MultiAssetStaking is Ownable, ReentrancyGuard, Pausable {
     using SafeERC20 for IERC20;

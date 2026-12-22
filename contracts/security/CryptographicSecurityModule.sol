@@ -9,7 +9,7 @@ import "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
 
 /**
  * @title CryptographicSecurityModule
- * @dev Enterprise-grade cryptographic security module for NFT marketplace
+ * @dev Reference cryptographic security module for NFT marketplace
  * Implements multi-signature validation, quantum-resistant patterns, and HSM integration
  * 
  * Features:

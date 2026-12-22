@@ -45,7 +45,7 @@ import "./interfaces/ISlashingMechanism.sol";
  *    - Outcome tracking and validation
  * 
  * @author WRFCoin Security Team
- * @notice Production-ready fraud prevention integration management
+ * @notice Reference fraud prevention integration management
  */
 contract FraudPreventionIntegrationManager is AccessControl, ReentrancyGuard, Pausable {
     using EnumerableSet for EnumerableSet.AddressSet;

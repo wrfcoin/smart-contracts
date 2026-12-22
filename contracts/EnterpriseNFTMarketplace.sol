@@ -14,7 +14,7 @@ import "./WRFToken.sol";
 /**
  * @title EnterpriseNFTMarketplace
  * @author WRFCoin Development Team
- * @notice Enterprise-grade NFT marketplace with comprehensive security and compliance features
+ * @notice Reference NFT marketplace with comprehensive security and compliance features
  * @dev Advanced NFT trading platform with enterprise security patterns, regulatory compliance,
  *      and institutional-grade controls for the WRFCoin ecosystem
  * 
