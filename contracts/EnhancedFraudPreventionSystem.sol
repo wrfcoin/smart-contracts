@@ -49,7 +49,7 @@ import "./CoordinationAttackPrevention.sol";
  *    - Integration with external compliance systems
  * 
  * @author WRFCoin Security Team
- * @notice Production-ready enhanced fraud prevention for fair launch system
+ * @notice Reference enhanced fraud prevention for fair launch system
  */
 contract EnhancedFraudPreventionSystem is AccessControl, ReentrancyGuard, Pausable {
     using ECDSA for bytes32;

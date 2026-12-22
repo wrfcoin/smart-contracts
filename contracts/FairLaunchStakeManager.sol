@@ -39,7 +39,7 @@ import "./libraries/DynamicStakeCalculator.sol";
  * - Designed for high-value TVL protection ($2M-$5M range)
  * 
  * @author WRFCoin Security Team
- * @notice This contract manages production-ready staking with economic security guarantees
+ * @notice This contract manages staking for the fair launch (reference only, unaudited)
  */
 contract FairLaunchStakeManager is Ownable, ReentrancyGuard, Pausable {
     using SafeERC20 for IERC20;

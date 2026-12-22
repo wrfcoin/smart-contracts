@@ -30,7 +30,7 @@ describe('Launch readiness deploy guards', function () {
       { cwd: path.join(__dirname, '..'), encoding: 'utf8' }
     );
 
-    expect(output).to.match(/PASS scanned=[1-9]\d* markdown_files/);
+    expect(output).to.match(/PASS scanned=[1-9]\d* files/);
   });
 
   describe('legacy testnet deploy orchestrator retirement', function () {

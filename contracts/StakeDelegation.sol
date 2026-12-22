@@ -50,7 +50,7 @@ import "./libraries/DynamicStakeCalculator.sol";
  * - WRFToken: Process earnings and rewards
  * 
  * @author WRFCoin Security Team
- * @notice Production-ready delegation system for viral network growth
+ * @notice Reference delegation system for viral network growth
  */
 contract StakeDelegation is AccessControl, ReentrancyGuard, Pausable, EIP712 {
     using SafeERC20 for IERC20;

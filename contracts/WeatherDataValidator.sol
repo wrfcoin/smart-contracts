@@ -10,7 +10,7 @@ import "@openzeppelin/contracts/utils/Pausable.sol";
 /**
  * @title WeatherDataValidator - SECURITY ENHANCED WEATHER DATA ORACLE
  * @author WRFCoin Security Team
- * @notice Enterprise-grade weather data validation and oracle system with multi-source aggregation
+ * @notice Reference weather data validation and oracle system with multi-source aggregation
  * @dev Provides comprehensive weather and climate data validation with manipulation resistance
  * 
  * CRITICAL SECURITY FEATURES:

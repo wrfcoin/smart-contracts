@@ -43,7 +43,7 @@ import "./libraries/DynamicStakeCalculator.sol";
  * - Multi-signature requirement for sensitive operations
  * 
  * @author WRFCoin Security Team
- * @notice Production-ready integration manager for WRFCoin fair launch
+ * @notice Reference integration manager for WRFCoin fair launch
  */
 contract FairLaunchIntegrationManager is AccessControl, ReentrancyGuard, Pausable {
     using DynamicStakeCalculator for DynamicStakeCalculator.StakeParameters;

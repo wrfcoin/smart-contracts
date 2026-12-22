@@ -17,8 +17,8 @@ import "./interfaces/IQualityOracle.sol";
  * @title ComputationalNFT - ENHANCED COMPUTATIONAL NFT PLATFORM
  * @author WRFCoin Development Team
  * @notice Revolutionary NFTs that execute real computational workflows with advanced security and validation
- * @dev Production-ready computational NFT system with comprehensive weather data integration, 
- *      dynamic metadata generation, and enterprise-grade security features
+ * @dev Reference computational NFT system with comprehensive weather data integration, 
+ *      dynamic metadata generation, and access control
  * 
  * CRITICAL SECURITY FEATURES:
  * - Multi-layered validation with physics-based constraints

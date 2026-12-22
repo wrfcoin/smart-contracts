@@ -39,7 +39,7 @@ import "./libraries/DynamicStakeCalculator.sol";
  * - Event emission for all state changes
  * 
  * @author WRFCoin Security Team
- * @notice Production-ready registry for fair launch participant management
+ * @notice Reference registry for fair launch participant management
  */
 contract ParticipantTypeRegistry is AccessControl, ReentrancyGuard, Pausable {
     using EnumerableSet for EnumerableSet.AddressSet;

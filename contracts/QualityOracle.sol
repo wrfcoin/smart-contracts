@@ -11,7 +11,7 @@ import "@openzeppelin/contracts/utils/math/Math.sol";
 /**
  * @title QualityOracle - SECURITY ENHANCED CARBON CREDIT QUALITY ASSESSMENT
  * @author WRFCoin Security Team
- * @notice Enterprise-grade oracle implementation for carbon credit quality scoring with multi-layered security
+ * @notice Reference oracle implementation for carbon credit quality scoring with multi-layered security
  * @dev Provides comprehensive quality assessment for carbon credits with manipulation resistance
  * 
  * CRITICAL SECURITY FEATURES:

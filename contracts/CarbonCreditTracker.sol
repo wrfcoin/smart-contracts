@@ -10,7 +10,7 @@ import "@openzeppelin/contracts/utils/cryptography/MerkleProof.sol";
 
 /**
  * @title CarbonCreditTracker
- * @dev Enterprise-grade cross-chain carbon credit lifecycle tracking system with comprehensive security
+ * @dev Reference cross-chain carbon credit lifecycle tracking system with comprehensive security
  * 
  * Features:
  * - Cross-chain duplicate prevention with cryptographic proofs

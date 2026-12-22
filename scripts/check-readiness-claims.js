@@ -59,16 +59,16 @@ function loadAllowlist(repoRoot) {
   });
 }
 
-function trackedMarkdown(repoRoot) {
+function trackedFiles(repoRoot) {
   let output;
   try {
-    output = execFileSync('git', ['ls-files', '-z', '--', '*.md'], {
+    output = execFileSync('git', ['ls-files', '-z', '--', '*.md', '*.sol'], {
       cwd: repoRoot,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
     });
   } catch (error) {
-    fail(`cannot enumerate tracked markdown: ${error.stderr || error.message}`, 2);
+    fail(`cannot enumerate tracked files: ${error.stderr || error.message}`, 2);
   }
 
   return output.split('\0').filter(Boolean).filter((file) => {
@@ -82,10 +82,10 @@ function trackedMarkdown(repoRoot) {
 function main() {
   const repoRoot = path.resolve(process.env.READINESS_CLAIMS_ROOT || process.cwd());
   const allowlist = loadAllowlist(repoRoot);
-  const files = trackedMarkdown(repoRoot);
+  const files = trackedFiles(repoRoot);
 
   if (files.length === 0) {
-    fail('VOID: zero markdown files scanned', 2);
+    fail('VOID: zero files scanned', 2);
   }
 
   const findings = [];
@@ -108,7 +108,7 @@ function main() {
     process.exit(1);
   }
 
-  console.log(`readiness-claims: PASS scanned=${files.length} markdown_files lines=${lineCount} allowlist_entries=${allowlist.length}`);
+  console.log(`readiness-claims: PASS scanned=${files.length} files lines=${lineCount} allowlist_entries=${allowlist.length}`);
 }
 
 main();

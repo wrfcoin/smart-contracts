@@ -12,7 +12,7 @@ import "./interfaces/ICrossChainBridge.sol";
 
 /**
  * @title BTCStakeRegistry
- * @dev Production-ready contract for WBTC-based weather station registration
+ * @dev Reference contract for WBTC-based weather station registration
  * @notice Handles WBTC collateral, cross-chain operations, and emergency procedures
  * 
  * Security Features:

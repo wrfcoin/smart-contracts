@@ -1,10 +1,13 @@
 # WRFCoin Comprehensive Governance Security Framework
 
+> **Design notes, not evidence.** Experimental, unaudited and not deployed; the figures below, including
+> TVL figures, are design targets. These contracts protect no funds.
+
 ## Task 99.6 - Anti-Manipulation Security Framework Implementation
 
 ### Executive Summary
 
-The WRFCoin governance security framework provides enterprise-grade protection against voting
+The WRFCoin governance security framework is intended to protect against voting
 manipulation attacks through six integrated security layers. This comprehensive system protects over
 $5M TVL and prevents OWASP SC02 Access Control vulnerabilities while maintaining backward
 compatibility with existing governance functions.
@@ -129,12 +132,12 @@ enum SlashingSeverity {
 
 ### 6. TimelockController Integration
 
-**Proven time-delay security mechanism**
+**Time-delay mechanism (design intent)**
 
 - **Minimum Delay**: 72 hours for all governance actions
 - **Emergency Cancellation**: Multi-signature guardian override
 - **Cryptographic Verification**: Hash-based proposal integrity
-- **No Bypass Mechanisms**: Absolute security guarantee
+- **No bypass path by design**: intended property, checked only by the tests in `test/`; not a guarantee
 
 ---
 
@@ -498,9 +501,6 @@ Detection Performance:
 
 ### Comprehensive Framework ✅
 
-The WRFCoin governance security framework now provides **enterprise-grade protection** against
-voting manipulation attacks while maintaining **user-friendly governance participation**. The system
-successfully protects **$5M+ TVL** through **six integrated security layers** with **85%+ validation
-thresholds** and **real-time threat detection**.
-
-**🎯 Task 99.6 COMPLETE: Anti-manipulation security framework successfully implemented!**
+The WRFCoin governance security framework is designed to protect against
+voting manipulation attacks while maintaining **user-friendly governance participation**. The code is
+experimental, unaudited and not deployed, and protects no funds.

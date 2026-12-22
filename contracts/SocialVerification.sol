@@ -40,7 +40,7 @@ import "@openzeppelin/contracts/utils/structs/EnumerableSet.sol";
  * - Anti-replay protection for verification submissions
  * 
  * @author WRFCoin Security Team
- * @notice Production-ready social verification system with enterprise security standards
+ * @notice Reference social verification system
  */
 contract SocialVerification is AccessControl, ReentrancyGuard, Pausable, EIP712 {
     using ECDSA for bytes32;

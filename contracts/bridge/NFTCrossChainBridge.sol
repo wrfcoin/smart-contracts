@@ -17,9 +17,9 @@ import "../interfaces/INFTValuation.sol";
 
 /**
  * @title NFTCrossChainBridge
- * @dev Enterprise-grade cross-chain bridge for NFT transfers with comprehensive security
+ * @dev Reference cross-chain bridge for NFT transfers with comprehensive security
  * Implements multi-signature validation, cryptographic proofs, and economic security models
- * Secures $8M+ TVL with enterprise-grade security measures
+ * Reference implementation: not deployed, holds no funds
  */
 contract NFTCrossChainBridge is Ownable, AccessControl, ReentrancyGuard, Pausable, IERC721Receiver {
     using ECDSA for bytes32;
