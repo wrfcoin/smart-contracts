@@ -3,22 +3,20 @@ pragma solidity ^0.8.28;
 
 import {IOracleExportBundle} from "../interfaces/IOracleExportBundle.sol";
 
-/// @dev Test double. Checks no signature or proof; consumes each station and time once.
+/// @dev Test double. Checks no signature or proof.
 contract MockOracleExportBundle is IOracleExportBundle {
-    mapping(bytes32 => bool) public consumed;
     mapping(bytes32 => bool) public rejected;
 
     function setRejected(bytes32 stationId, bool value) external {
         rejected[stationId] = value;
     }
 
-    function verifyAndConsume(ExportedReading calldata reading, bytes[] calldata)
+    function verify(ExportedReading calldata reading, bytes[] calldata)
         external
+        view
         returns (bool, int64)
     {
-        bytes32 key = keccak256(abi.encode(reading.stationId, reading.obsUtc));
-        if (rejected[reading.stationId] || consumed[key]) return (false, 0);
-        consumed[key] = true;
+        if (rejected[reading.stationId]) return (false, 0);
         return (true, reading.valueScaled100);
     }
 }

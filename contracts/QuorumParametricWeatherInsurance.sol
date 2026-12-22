@@ -14,6 +14,10 @@ import {IOracleExportBundle} from "./interfaces/IOracleExportBundle.sol";
  *      Binds the insured measurement type, observation interval, eligible physical
  *      station allowlist, odd-count median quorum (>= 3 distinct stations),
  *      mainnet ("111") origin, and sponsor collateral recovery after expiry.
+ *
+ *      Limit: every named station must report. If one stays silent, the policy cannot
+ *      settle: the beneficiary gets nothing and the sponsor recovers the collateral
+ *      after expiry, even if the other stations reached the threshold.
  */
 contract QuorumParametricWeatherInsurance is ReentrancyGuard {
     string public constant MAINNET_CHAIN_ID = "111";
@@ -165,7 +169,7 @@ contract QuorumParametricWeatherInsurance is ReentrancyGuard {
             for (uint256 j = 0; j < i; j++) {
                 if (readings[j].stationId == r.stationId) revert DuplicateStationId();
             }
-            (bool ok, int64 val) = oracle.verifyAndConsume(r, quorumSignatures[i]);
+            (bool ok, int64 val) = oracle.verify(r, quorumSignatures[i]);
             if (!ok) revert InvalidOracleProof();
             vals[i] = val;
         }

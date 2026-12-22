@@ -74,14 +74,42 @@ describe('QuorumParametricWeatherInsurance', function () {
     await expect(policy.refundAfterExpiry()).to.be.revertedWithCustomError(policy, 'AlreadySettled');
   });
 
-  it('one extreme station cannot trigger the policy, and a miss consumes nothing', async function () {
-    const { policy, terms, oracle } = await loadFixture(fixture);
+  it('one extreme station cannot trigger the policy', async function () {
+    const { policy, terms } = await loadFixture(fixture);
     await time.increaseTo(terms.unlock);
     await expect(policy.settle(readings(terms, [99_999n, 1_999n, 0n]), SIGS))
       .to.be.revertedWithCustomError(policy, 'BelowThreshold').withArgs(1_999n);
-    const key = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder()
-      .encode(['bytes32', 'uint64'], [STATIONS[0], terms.bucket]));
-    expect(await oracle.consumed(key)).to.equal(false);
+  });
+
+  it('checking the readings directly on the oracle first does not stop the payout', async function () {
+    const { policy, terms, oracle, sponsor, beneficiary, relayer } = await loadFixture(fixture);
+    await time.increaseTo(terms.unlock);
+    const rows = readings(terms, [3_000n, 3_000n, 3_000n]);
+    for (const caller of [sponsor, relayer]) {
+      for (const row of rows) {
+        const data = oracle.interface.encodeFunctionData('verify', [row, []]);
+        await (await caller.sendTransaction({ to: await oracle.getAddress(), data })).wait();
+      }
+    }
+    await expect(policy.settle(rows, SIGS)).to.changeEtherBalance(beneficiary, PAYOUT);
+  });
+
+  it('two policies on the same readings both pay', async function () {
+    const { policy, terms, beneficiary } = await loadFixture(fixture);
+    const second = await deploy(terms);
+    await time.increaseTo(terms.unlock);
+    const rows = readings(terms, [3_000n, 3_000n, 3_000n]);
+    await expect(policy.settle(rows, SIGS)).to.changeEtherBalance(beneficiary, PAYOUT);
+    await expect(second.settle(rows, SIGS)).to.changeEtherBalance(beneficiary, PAYOUT);
+  });
+
+  it('one silent station means no payout and a refund to the sponsor', async function () {
+    const { policy, terms, sponsor } = await loadFixture(fixture);
+    await time.increaseTo(terms.unlock);
+    await expect(policy.settle(readings(terms, [9_000n, 9_000n]), SIGS.slice(0, 2)))
+      .to.be.revertedWithCustomError(policy, 'InvalidStationCount');
+    await time.increaseTo(terms.expiry + 1n);
+    await expect(policy.refundAfterExpiry()).to.changeEtherBalance(sponsor, PAYOUT);
   });
 
   it('refuses readings that do not match the policy', async function () {

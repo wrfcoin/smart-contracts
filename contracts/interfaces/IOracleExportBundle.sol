@@ -21,11 +21,14 @@ interface IOracleExportBundle {
     }
 
     /**
-     * @notice Verify chain identity, freshness, replay protection, BFT quorum
-     *         signatures, and Merkle inclusion proof. Marks the bundle consumed.
+     * @notice Check that a reading is genuine: source chain, quorum signatures and
+     *         Merkle inclusion. Returns the checked value.
+     * @dev Read-only on purpose. Anyone may check any reading, so a verifier must not
+     *      mark it as used: one caller could then block another. A contract that must
+     *      act only once on a reading keeps that record itself.
      */
-    function verifyAndConsume(
+    function verify(
         ExportedReading calldata reading,
         bytes[] calldata quorumSignatures
-    ) external returns (bool valid, int64 valueScaled100);
+    ) external view returns (bool valid, int64 valueScaled100);
 }
