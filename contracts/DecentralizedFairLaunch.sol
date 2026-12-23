@@ -715,6 +715,7 @@ contract DecentralizedFairLaunch is ReentrancyGuard, EIP712 {
             // Slash participant's stake
             uint256 slashAmount = (participant.stakeAmount * SLASHING_RATE) / BASIS_POINTS;
             participant.stakeAmount -= slashAmount;
+            totalStaked -= slashAmount;
             participant.totalSlashed += slashAmount;
             totalSlashed += slashAmount;
             
