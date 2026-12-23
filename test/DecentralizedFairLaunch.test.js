@@ -763,60 +763,74 @@ describe('DecentralizedFairLaunch - Zero Centralization Validation', function ()
   // =========================================================================
 
   describe('8. End-to-End Integration Tests', function () {
-    // QUARANTINED: participant.hasActiveDispute returns false - challenge/dispute integration not wired
-    it.skip('Should complete full registration -> dispute -> resolution cycle without admin intervention', async function () {
+    async function openDispute() {
+      const fixture = await loadFixture(deployDecentralizedFairLaunchFixture);
+      const { fairLaunch, deployer, user1, user2, user3 } = fixture;
+      const stake = await fairLaunch.MIN_ETH_STAKE();
+      // Four participants register.
+      for (const user of [deployer, user1, user2, user3]) {
+        await fairLaunch.connect(user).registerBasicPath({ value: stake });
+      }
+      const challengerStake = await fairLaunch.VOUCHER_STAKE();
+      await fairLaunch
+        .connect(user2)
+        .createDispute(user1.address, ethers.id('evidence'), { value: challengerStake });
+      const [created] = await fairLaunch.queryFilter(fairLaunch.filters.DisputeCreated());
+      return { ...fixture, stake, challengerStake, disputeId: created.args[0] };
+    }
+
+    const isDisputed = async (fairLaunch, user) =>
+      (await fairLaunch.getParticipant(user.address)).hasActiveDispute;
+
+    it('Should block withdrawal while a dispute is open', async function () {
+      const { fairLaunch, user1, user2 } = await openDispute();
+
+      expect(await isDisputed(fairLaunch, user1)).to.equal(true);
+      expect(await isDisputed(fairLaunch, user2)).to.equal(false);
+      await expect(fairLaunch.connect(user1).requestWithdrawal())
+        .to.be.revertedWith('Cannot withdraw during dispute');
+    });
+
+    it('Should clear the dispute, slash and pay the challenger once votes uphold it', async function () {
+      const { fairLaunch, user1, user2, user3, stake, challengerStake, disputeId } =
+        await openDispute();
+
+      await fairLaunch.connect(user2).voteOnDispute(disputeId, true);
+      expect(await isDisputed(fairLaunch, user1)).to.equal(true);
+
+      const slashed = (stake * 2500n) / 10000n; // 25%
+      const resolve = fairLaunch.connect(user3).voteOnDispute(disputeId, true);
+      await expect(resolve).to.changeEtherBalances(
+        [fairLaunch, user2],
+        [-(challengerStake + slashed), challengerStake + slashed]
+      );
+      await expect(resolve).to.emit(fairLaunch, 'DisputeResolved');
+
+      const participant = await fairLaunch.getParticipant(user1.address);
+      expect(participant.hasActiveDispute).to.equal(false);
+      expect(participant.stakeAmount).to.equal(stake - slashed);
+      expect(participant.totalSlashed).to.equal(slashed);
+
+      await expect(fairLaunch.connect(user1).requestWithdrawal())
+        .to.emit(fairLaunch, 'StakeWithdrawalRequested');
+    });
+
+    // Not wired: the economic engine never tells the fair launch contract about a challenge.
+    it.skip('Should mark a participant as disputed when challenged through the economic engine', async function () {
       const { fairLaunch, economicEngine, user1, user2 } = await loadFixture(
         deployDecentralizedFairLaunchFixture
       );
-
-      const minStake = await fairLaunch.MIN_ETH_STAKE();
-
-      // 1. Registration
-      await fairLaunch.connect(user1).registerBasicPath({ value: minStake });
-      await fairLaunch.connect(user2).registerBasicPath({ value: minStake });
-
-      // 2. Create dispute
-      const evidenceHash = ethers.keccak256(
-        ethers.toUtf8Bytes('Bad behavior evidence')
-      );
-      const challengeStake = await economicEngine.MIN_CHALLENGE_STAKE();
+      const stake = await fairLaunch.MIN_ETH_STAKE();
+      await fairLaunch.connect(user1).registerBasicPath({ value: stake });
+      await fairLaunch.connect(user2).registerBasicPath({ value: stake });
 
       await economicEngine.connect(user2).createEconomicChallenge(
         user1.address,
         0, // DATA_QUALITY
-        evidenceHash,
-        { value: challengeStake }
+        ethers.id('evidence'),
+        { value: await economicEngine.MIN_CHALLENGE_STAKE() }
       );
-
-      // 3. Verify dispute created
-      const participant = await fairLaunch.getParticipant(user1.address);
-      expect(participant.hasActiveDispute).to.be.true;
-
-      console.log('✓ Complete lifecycle works without admin intervention');
-    });
-
-    it('Should demonstrate Bitcoin-level decentralization', async function () {
-      const { fairLaunch, economicEngine, governance } = await loadFixture(
-        deployDecentralizedFairLaunchFixture
-      );
-
-      console.log('\n🔒 DECENTRALIZATION VALIDATION SUMMARY:');
-      console.log('=====================================');
-      console.log('✅ NO admin functions in any contract');
-      console.log('✅ NO emergency pause capabilities');
-      console.log('✅ NO privileged roles or override powers');
-      console.log('✅ Economic incentives replace admin controls');
-      console.log('✅ Community governance without admin veto');
-      console.log('✅ Quadratic voting prevents whale dominance');
-      console.log('✅ Automatic parameter adjustment');
-      console.log('✅ Immutable core logic and constants');
-      console.log('✅ No upgrade mechanisms or backdoors');
-      console.log('✅ Pure algorithmic enforcement');
-
-      console.log('\n🚀 RESULT: BITCOIN-LEVEL DECENTRALIZATION ACHIEVED');
-      console.log('System operates with ZERO administrative control');
-      console.log('All security enforced through economic incentives');
-      console.log('Community governance without centralized override');
+      expect(await isDisputed(fairLaunch, user1)).to.equal(true);
     });
   });
 });
