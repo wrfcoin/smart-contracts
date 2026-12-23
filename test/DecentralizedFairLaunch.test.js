@@ -820,6 +820,7 @@ describe('DecentralizedFairLaunch - Zero Centralization Validation', function ()
       expect(participant.hasActiveDispute).to.equal(false);
       expect(participant.stakeAmount).to.equal(stake - slashed);
       expect(participant.totalSlashed).to.equal(slashed);
+      expect(await fairLaunch.totalStaked()).to.equal(stake * 4n - slashed);
 
       await expect(fairLaunch.connect(user1).requestWithdrawal())
         .to.emit(fairLaunch, 'StakeWithdrawalRequested');
