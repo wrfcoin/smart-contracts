@@ -488,7 +488,8 @@ describe('DoS Attack Simulation Suite', function () {
 
       // Verify enumeration performance doesn't degrade significantly
       if (enumerationTimings.length > 2) {
-        const firstTiming = enumerationTimings[0].enumerationTime;
+        // The clock counts whole milliseconds, so a fast first call can read 0.
+        const firstTiming = Math.max(1, enumerationTimings[0].enumerationTime);
         const lastTiming =
           enumerationTimings[enumerationTimings.length - 1].enumerationTime;
         const performanceDegradation = lastTiming / firstTiming;
