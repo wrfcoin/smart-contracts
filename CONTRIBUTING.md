@@ -10,13 +10,13 @@ Use Node.js 20, matching pull-request CI:
 ```sh
 npm ci
 npm run compile
-npx hardhat test test/launch-blockers.test.js test/SecureBridgeIntegration.security.test.js test/ProofOfObservationMintGate.test.js
+npx hardhat test test/launch-blockers.test.js test/SecureBridgeIntegration.security.test.js test/ProofOfObservationMintGate.test.js test/DecentralizedFairLaunch.test.js test/TypeScriptCheck.test.js
 npm run lint
 npm run lint:claims
 npm run type-check
 ```
 
-Use `npm test` for the wider Hardhat suite. The type-check script currently reports that this workspace has no TypeScript files. Read the README for the native-testnet and experimental EVM scope before proposing deployment changes.
+Use `npm test` for the wider Hardhat suite. This workspace has no TypeScript today. The type-check script fails if a TypeScript file is added without a working `tsconfig.json`. Read the README for the native-testnet and experimental EVM scope before proposing deployment changes.
 
 ## Branch and pull request flow
 

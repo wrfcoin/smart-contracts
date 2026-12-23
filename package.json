@@ -40,7 +40,7 @@
     "audit:prepare": "npm run compile && npm run test:comprehensive && npm run static:analyze",
     "audit:package": "echo 'audit:package retired; use npm run audit:prepare for real validation artifacts' && exit 1",
     "gas:analyze": "hardhat test --gas-reporter",
-    "type-check": "echo 'No TypeScript files to check in contracts workspace'",
+    "type-check": "node scripts/check-typescript.js",
     "lint": "solhint '**/*.sol' --ignore-path .solhintignore",
     "lint:config": "node scripts/check-solhint-plugin-consistency.js",
     "lint:claims": "node scripts/check-readiness-claims.js",
