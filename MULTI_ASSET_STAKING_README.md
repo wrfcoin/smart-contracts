@@ -371,7 +371,7 @@ For technical support or questions:
 
 - GitHub Issues: [WRFCoin Repository](https://github.com/wrfcoin/contracts)
 - Documentation: [WRFCoin Docs](https://docs.wrfcoin.io)
-- Community: [WRFCoin Discord](https://discord.gg/wrfcoin)
+- Questions: [SUPPORT.md](SUPPORT.md)
 
 ---
 

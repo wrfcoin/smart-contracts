@@ -298,7 +298,7 @@ The contract is designed with upgradeability in mind:
 
 ## Support & Documentation
 
-- **Technical Support**: [WRFCoin Discord](https://discord.gg/wrfcoin)
+- **Technical Support**: [SUPPORT.md](SUPPORT.md)
 - **Documentation**: [GitBook Docs](https://docs.wrfcoin.org)
 - **Bug Reports**: [GitHub Issues](https://github.com/wrfcoin/contracts/issues)
 - **Feature Requests**: [Community Forum](https://forum.wrfcoin.org)
