@@ -1,6 +1,6 @@
 const { expect } = require('chai');
 const { ethers } = require('hardhat');
-const { loadFixture } = require('@nomicfoundation/hardhat-network-helpers');
+const { loadFixture, time } = require('@nomicfoundation/hardhat-network-helpers');
 
 /**
  * COMPREHENSIVE DECENTRALIZATION TEST SUITE
@@ -763,6 +763,17 @@ describe('DecentralizedFairLaunch - Zero Centralization Validation', function ()
   // =========================================================================
 
   describe('8. End-to-End Integration Tests', function () {
+    const VOTING_PERIOD = 7 * 24 * 60 * 60;
+
+    async function dispute(fairLaunch, challenger, participant, evidence) {
+      const value = await fairLaunch.VOUCHER_STAKE();
+      await fairLaunch
+        .connect(challenger)
+        .createDispute(participant.address, ethers.id(evidence), { value });
+      const created = await fairLaunch.queryFilter(fairLaunch.filters.DisputeCreated());
+      return created.at(-1).args[0];
+    }
+
     async function openDispute() {
       const fixture = await loadFixture(deployDecentralizedFairLaunchFixture);
       const { fairLaunch, deployer, user1, user2, user3 } = fixture;
@@ -772,11 +783,8 @@ describe('DecentralizedFairLaunch - Zero Centralization Validation', function ()
         await fairLaunch.connect(user).registerBasicPath({ value: stake });
       }
       const challengerStake = await fairLaunch.VOUCHER_STAKE();
-      await fairLaunch
-        .connect(user2)
-        .createDispute(user1.address, ethers.id('evidence'), { value: challengerStake });
-      const [created] = await fairLaunch.queryFilter(fairLaunch.filters.DisputeCreated());
-      return { ...fixture, stake, challengerStake, disputeId: created.args[0] };
+      const disputeId = await dispute(fairLaunch, user2, user1, 'evidence');
+      return { ...fixture, stake, challengerStake, disputeId };
     }
 
     const isDisputed = async (fairLaunch, user) =>
@@ -792,10 +800,12 @@ describe('DecentralizedFairLaunch - Zero Centralization Validation', function ()
     });
 
     it('Should clear the dispute, slash and pay the challenger once votes uphold it', async function () {
-      const { fairLaunch, user1, user2, user3, stake, challengerStake, disputeId } =
+      const { fairLaunch, deployer, user1, user2, user3, stake, challengerStake, disputeId } =
         await openDispute();
 
+      // Two of four is a tie, not a majority.
       await fairLaunch.connect(user2).voteOnDispute(disputeId, true);
+      await fairLaunch.connect(deployer).voteOnDispute(disputeId, true);
       expect(await isDisputed(fairLaunch, user1)).to.equal(true);
 
       const slashed = (stake * 2500n) / 10000n; // 25%
@@ -813,6 +823,107 @@ describe('DecentralizedFairLaunch - Zero Centralization Validation', function ()
 
       await expect(fairLaunch.connect(user1).requestWithdrawal())
         .to.emit(fairLaunch, 'StakeWithdrawalRequested');
+    });
+
+    it('Should not let one of two or three participants uphold a dispute alone', async function () {
+      for (const count of [2, 3]) {
+        const { fairLaunch, user1, user2, user3 } = await deployDecentralizedFairLaunchFixture();
+        const stake = await fairLaunch.MIN_ETH_STAKE();
+        for (const user of [user1, user2, user3].slice(0, count)) {
+          await fairLaunch.connect(user).registerBasicPath({ value: stake });
+        }
+        const id = await dispute(fairLaunch, user2, user1, 'evidence');
+        await fairLaunch.connect(user2).voteOnDispute(id, true);
+        expect((await fairLaunch.disputes(id)).resolved, `${count} participants`).to.equal(false);
+        expect((await fairLaunch.getParticipant(user1.address)).stakeAmount).to.equal(stake);
+      }
+    });
+
+    it('Should let anyone close an expired dispute and free the stake', async function () {
+      const { fairLaunch, deployer, user1, user2, user3, maliciousUser, stake, challengerStake, disputeId } =
+        await openDispute();
+      for (const user of [deployer, user1, user3]) {
+        await fairLaunch.connect(user).voteOnDispute(disputeId, false);
+      }
+      const { createdAt } = await fairLaunch.disputes(disputeId);
+      const deadline = Number(createdAt) + VOTING_PERIOD;
+
+      // The last second belongs to the voters.
+      await time.setNextBlockTimestamp(deadline);
+      await expect(fairLaunch.connect(maliciousUser).closeExpiredDispute(disputeId))
+        .to.be.revertedWith('Voting period not over');
+
+      // Ten years later it must still be possible.
+      await time.increase(10 * 365 * 24 * 60 * 60);
+      const close = fairLaunch.connect(maliciousUser).closeExpiredDispute(disputeId);
+      await expect(close).to.changeEtherBalances([maliciousUser, user2, fairLaunch], [0, 0, 0]);
+      await expect(close).to.emit(fairLaunch, 'DisputeResolved');
+      expect((await fairLaunch.disputes(disputeId)).upheld).to.equal(false);
+      await expect(fairLaunch.closeExpiredDispute(disputeId))
+        .to.be.revertedWith('Dispute already resolved');
+
+      // The accused gets the challenger's deposit on top of their own stake.
+      await fairLaunch.connect(user1).requestWithdrawal();
+      await time.increase(VOTING_PERIOD);
+      await expect(fairLaunch.connect(user1).completeWithdrawal())
+        .to.changeEtherBalance(user1, stake + challengerStake);
+      // Everyone else's stake is still there.
+      expect(await fairLaunch.totalStaked()).to.equal(stake * 3n);
+      expect(await ethers.provider.getBalance(await fairLaunch.getAddress())).to.equal(stake * 3n);
+    });
+
+    it('Should pay a challenger nothing for disputes that expire', async function () {
+      const { fairLaunch, user1, user2, stake, challengerStake, disputeId } = await openDispute();
+      const second = await dispute(fairLaunch, user2, user1, 'more evidence');
+      await time.increase(VOTING_PERIOD + 1);
+      for (const id of [disputeId, second]) await fairLaunch.connect(user2).closeExpiredDispute(id);
+
+      expect((await fairLaunch.getParticipant(user2.address)).stakeAmount).to.equal(stake);
+      expect((await fairLaunch.getParticipant(user1.address)).stakeAmount)
+        .to.equal(stake + 2n * challengerStake);
+
+      // Accusing yourself only moves your own deposit into your own stake.
+      const own = await dispute(fairLaunch, user2, user2, 'self');
+      await time.increase(VOTING_PERIOD + 1);
+      await fairLaunch.closeExpiredDispute(own);
+      expect((await fairLaunch.getParticipant(user2.address)).stakeAmount)
+        .to.equal(stake + challengerStake);
+    });
+
+    it('Should keep withdrawal blocked until every dispute is over', async function () {
+      const { fairLaunch, user1, user3, disputeId } = await openDispute();
+      await time.increase(VOTING_PERIOD - 60);
+      const second = await dispute(fairLaunch, user3, user1, 'newer evidence');
+      await time.increase(120);
+
+      await fairLaunch.closeExpiredDispute(disputeId);
+      expect(await isDisputed(fairLaunch, user1)).to.equal(true);
+      await expect(fairLaunch.connect(user1).requestWithdrawal())
+        .to.be.revertedWith('Cannot withdraw during dispute');
+
+      await time.increase(VOTING_PERIOD);
+      await fairLaunch.closeExpiredDispute(second);
+      expect(await isDisputed(fairLaunch, user1)).to.equal(false);
+    });
+
+    it('Should refuse a dispute that does not exist or is opened twice in one block', async function () {
+      const { fairLaunch, user1, user2, challengerStake } = await openDispute();
+      await expect(fairLaunch.closeExpiredDispute(ethers.id('nothing')))
+        .to.be.revertedWith('Unknown dispute');
+
+      const twin = nonce => fairLaunch.connect(user2).createDispute(
+        user1.address, ethers.id('twin'), { value: challengerStake, gasLimit: 1000000, nonce });
+      const nonce = await ethers.provider.getTransactionCount(user2.address);
+      await ethers.provider.send('evm_setAutomine', [false]);
+      try {
+        const sent = [await twin(nonce), await twin(nonce + 1)];
+        await ethers.provider.send('evm_mine', []);
+        const receipts = await Promise.all(sent.map(tx => ethers.provider.getTransactionReceipt(tx.hash)));
+        expect(receipts.map(r => r.blockNumber)[0]).to.equal(receipts[1].blockNumber);
+        expect(receipts.map(r => r.status)).to.deep.equal([1, 0]);
+      } finally {
+        await ethers.provider.send('evm_setAutomine', [true]);
+      }
     });
 
     // Not wired: the economic engine never tells the fair launch contract about a challenge.

@@ -170,6 +170,7 @@ contract DecentralizedFairLaunch is ReentrancyGuard, EIP712 {
     /// @dev Dispute system
     mapping(bytes32 => Dispute) public disputes;
     mapping(address => bytes32[]) public participantDisputes;
+    mapping(address => uint256) public openDisputeCount;
     
     /// @dev Economic security integration
     EconomicSecurityEngine public immutable economicEngine;
@@ -544,7 +545,10 @@ contract DecentralizedFairLaunch is ReentrancyGuard, EIP712 {
     
     /**
      * @notice Challenge a participant's behavior
-     * @dev Community-driven dispute resolution without centralized authority
+     * @dev Community-driven dispute resolution without centralized authority.
+     *      The challenger gets their stake back, and the slashed amount, only if the
+     *      dispute is upheld. If it expires, their stake goes to the participant:
+     *      see closeExpiredDispute.
      * @param participant Address of participant being challenged
      * @param evidenceHash Hash of evidence supporting the challenge
      */
@@ -559,6 +563,7 @@ contract DecentralizedFairLaunch is ReentrancyGuard, EIP712 {
         bytes32 disputeId = keccak256(abi.encodePacked(participant, msg.sender, evidenceHash, block.timestamp));
         
         Dispute storage dispute = disputes[disputeId];
+        require(dispute.createdAt == 0, "Dispute already exists");
         dispute.participant = participant;
         dispute.challenger = msg.sender;
         dispute.evidenceHash = evidenceHash;
@@ -566,6 +571,7 @@ contract DecentralizedFairLaunch is ReentrancyGuard, EIP712 {
         dispute.createdAt = block.timestamp;
         
         participants[participant].hasActiveDispute = true;
+        openDisputeCount[participant]++;
         participantDisputes[participant].push(disputeId);
         
         emit DisputeCreated(disputeId, participant, msg.sender, evidenceHash, msg.value);
@@ -590,12 +596,26 @@ contract DecentralizedFairLaunch is ReentrancyGuard, EIP712 {
             dispute.votes++;
         }
         
-        // Check if enough votes to resolve (simple majority of active participants)
-        if (dispute.votes >= totalParticipants / 2) {
+        // Upheld by more than half of all participants; a tie is not enough
+        if (dispute.votes * 2 > totalParticipants) {
             _resolveDispute(disputeId, true);
-        } else if (block.timestamp > dispute.createdAt + WITHDRAWAL_TIMELOCK) {
-            _resolveDispute(disputeId, false);
         }
+    }
+
+    /**
+     * @notice Close a dispute that was not upheld in its voting period
+     * @dev Anyone may call this. The challenger's stake is added to the participant's
+     *      stake, so blocking someone's withdrawal always has a price, and opening
+     *      disputes that expire never pays. No ETH leaves the contract here, so no
+     *      receiver can stop a dispute from being closed.
+     * @param disputeId ID of the dispute to close
+     */
+    function closeExpiredDispute(bytes32 disputeId) external nonReentrant {
+        Dispute storage dispute = disputes[disputeId];
+        require(dispute.createdAt != 0, "Unknown dispute");
+        require(!dispute.resolved, "Dispute already resolved");
+        require(block.timestamp > dispute.createdAt + WITHDRAWAL_TIMELOCK, "Voting period not over");
+        _resolveDispute(disputeId, false);
     }
 
     // ============================================================================
@@ -688,7 +708,8 @@ contract DecentralizedFairLaunch is ReentrancyGuard, EIP712 {
         dispute.upheld = upheld;
         
         Participant storage participant = participants[dispute.participant];
-        participant.hasActiveDispute = false;
+        openDisputeCount[dispute.participant]--;
+        participant.hasActiveDispute = openDisputeCount[dispute.participant] > 0;
         
         if (upheld) {
             // Slash participant's stake
@@ -708,9 +729,9 @@ contract DecentralizedFairLaunch is ReentrancyGuard, EIP712 {
                 block.timestamp
             );
         } else {
-            // Return challenger stake
-            (bool ok2,) = payable(dispute.challenger).call{value: dispute.challengerStake}("");
-            require(ok2, "DecentralizedFairLaunch: ETH return to challenger failed");
+            // The participant keeps the challenger's stake
+            participant.stakeAmount += dispute.challengerStake;
+            totalStaked += dispute.challengerStake;
         }
         
         emit DisputeResolved(disputeId, dispute.participant, upheld, dispute.votes, block.timestamp);
